@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { SpareHashClient } from "./client.js";
 import { registerTools } from "./tools.js";
 
-export const VERSION = "0.1.0";
+/** Read from package.json (one level above dist/ and src/) so it always matches the published version. */
+export const VERSION: string = (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
 
 export function createServer(client: SpareHashClient): McpServer {
   const server = new McpServer(
