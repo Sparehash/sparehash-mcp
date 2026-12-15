@@ -87,7 +87,7 @@ claude mcp add --transport http sparehash https://mcp.sparehash.com --header "Au
 - Website: <https://sparehash.com>
 - TypeScript SDK: [`@sparehash/sdk`](https://www.npmjs.com/package/@sparehash/sdk)
 - Python SDK: [`sparehash`](https://pypi.org/project/sparehash/)
-- Headless miner: [sparehash-cli](https://github.com/Sparehash/sparehash-cli)
+- Headless miner: [`@sparehash/cli`](https://www.npmjs.com/package/@sparehash/cli) · [`sparehash-cli`](https://pypi.org/project/sparehash-cli/) · [repo](https://github.com/Sparehash/sparehash-cli)
 - Issues: <https://github.com/Sparehash/sparehash-mcp/issues>
 - Support: support@sparehash.com
 
