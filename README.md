@@ -13,6 +13,8 @@ An [MCP](https://modelcontextprotocol.io) server that lets Claude, Cursor and ot
 
 ## Install
 
+Published on [npm](https://www.npmjs.com/package/@sparehash/mcp).
+
 ```sh
 npx -y @sparehash/mcp
 ```
@@ -79,11 +81,15 @@ claude mcp add --transport http sparehash https://mcp.sparehash.com --header "Au
 
 ## Links
 
-- Docs: <https://sparehash.com/docs>
+- npm: <https://www.npmjs.com/package/@sparehash/mcp>
+- Releases: <https://github.com/Sparehash/sparehash-mcp/releases> · Changelog: [CHANGELOG.md](https://github.com/Sparehash/sparehash-mcp/blob/main/CHANGELOG.md)
+- Docs: <https://sparehash.com/docs/mcp>
 - Website: <https://sparehash.com>
-- Support: support@sparehash.com
-- TypeScript SDK: [`@sparehash/sdk`](https://www.npmjs.com/package/@sparehash/sdk) · Python SDK: [`sparehash`](https://pypi.org/project/sparehash/)
+- TypeScript SDK: [`@sparehash/sdk`](https://www.npmjs.com/package/@sparehash/sdk)
+- Python SDK: [`sparehash`](https://pypi.org/project/sparehash/)
+- Headless miner: [sparehash-cli](https://github.com/Sparehash/sparehash-cli)
 - Issues: <https://github.com/Sparehash/sparehash-mcp/issues>
+- Support: support@sparehash.com
 
 ## License
 

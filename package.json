@@ -1,6 +1,6 @@
 {
   "name": "@sparehash/mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "MCP server for SpareHash: check earnings, manage devices and request payouts from an AI assistant.",
   "type": "module",
   "bin": {
@@ -40,10 +40,14 @@
     ]
   },
   "keywords": [
+    "sparehash",
+    "monero",
+    "xmr",
+    "mining",
     "mcp",
     "model-context-protocol",
-    "sparehash",
-    "monero"
+    "ai",
+    "claude"
   ],
   "publishConfig": {
     "access": "public"
