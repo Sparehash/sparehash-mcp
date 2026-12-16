@@ -236,14 +236,10 @@ export function registerTools(server: McpServer, client: SpareHashClient): void 
     {
       title: "Request payout",
       description:
-        "MOVES FUNDS: withdraws USD value from the available balance and reserves the amount immediately. Cannot be undone from here. Treat it as real money even when the backend reports `dryRun`. With method \"xmr\" (default) the payout is made in Monero (XMR) to the saved payout address after the amount is converted at the reference price, minus the network fee. With method \"cash\" 90% of the amount (rounded down to whole cents) is paid in dollars by email (PayPal, Venmo, bank or gift card), minimum 5 USD; the server sets the price and the amount. Always show the user the amount, address and get their explicit approval first. Requires `confirm: true`; without it nothing is submitted and a preview is returned. The amount must be at least the coin's minimum payout and no more than the available balance." +
+        "MOVES FUNDS: withdraws USD value from the available balance and reserves the amount immediately. Cannot be undone from here. Treat it as real money even when the backend reports `dryRun`. The payout is made in Monero (XMR) to the saved payout address after the amount is converted at the reference price, minus the network fee. Always show the user the amount, address and get their explicit approval first. Requires `confirm: true`; without it nothing is submitted and a preview is returned. The amount must be at least the coin's minimum payout and no more than the available balance." +
         FULL,
       inputSchema: {
         amountUsd: z.number().positive().describe("Amount to withdraw, in USD value (e.g. 5.25)."),
-        method: z
-          .enum(["xmr", "cash"])
-          .default("xmr")
-          .describe('"xmr" (default): Monero to the saved address, minimum $2. "cash": 90% of the amount, rounded down to whole cents, in dollars to the account\'s verified email (the recipient picks PayPal, Venmo, bank transfer or a gift card on arrival), minimum $5.'),
         confirm: z
           .boolean()
           .describe("Must be true to submit. Set it only after the user has explicitly approved this exact payout."),
@@ -255,26 +251,12 @@ export function registerTools(server: McpServer, client: SpareHashClient): void 
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     },
-    ({ amountUsd, method, confirm, idempotencyKey }) =>
+    ({ amountUsd, confirm, idempotencyKey }) =>
       run(async () => {
         if (Math.abs(Math.round(amountUsd * 1e6) - amountUsd * 1e6) > 1e-3) {
           return fail("Amount has more than 6 decimal places. Nothing was submitted.");
         }
         const acct = await client.get<Account>("/account");
-        if (method === "cash") {
-          const estimate = Math.floor(amountUsd * 90) / 100;
-          const cashPreview = `${amountUsd} USD of balance as cash (about ${estimate.toFixed(2)} USD, 90%, paid by email to the account address: PayPal, Venmo, bank or gift card)`;
-          if (confirm !== true) {
-            return fail(`NOT SUBMITTED. This would cash out ${cashPreview} (available balance ${acct.availableUsd} USD, minimum 5 USD). Ask the user to confirm, then call request_payout again with confirm: true.`);
-          }
-          if (amountUsd < 5) return fail("Amount is below the cash minimum of 5 USD. Nothing was submitted.");
-          if (amountUsd > acct.availableUsd) {
-            return fail(`Amount exceeds the available balance of ${acct.availableUsd} USD (pending earnings are not withdrawable yet). Nothing was submitted.`);
-          }
-          const cashKey = idempotencyKey ?? randomUUID();
-          const res = await client.post<Record<string, unknown>>("/payouts", { amountUsd, method: "cash" }, cashKey);
-          return ok({ submitted: true, summary: cashPreview, idempotencyKey: cashKey, ...res });
-        }
         const preview = `${amountUsd} USD to ${acct.payoutAddress || "(no address set)"} as ${acct.payoutSymbol} on ${acct.payoutNetwork}`;
         if (confirm !== true) {
           return fail(
