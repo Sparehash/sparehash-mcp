@@ -311,11 +311,10 @@ export function registerTools(server: McpServer, client: SpareHashClient): void 
           .string()
           .optional()
           .describe("Set to \"xmr\" to convert the estimate into Monero at the reference price. Omit for USD only."),
-        referral: z.boolean().optional().describe("Use the lower referral fee rate."),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    ({ hardware, hoursPerDay, coinId, referral }) =>
+    ({ hardware, hoursPerDay, coinId }) =>
       run(async () => {
         let coin: CoinInfo | undefined;
         if (coinId) {
@@ -325,7 +324,7 @@ export function registerTools(server: McpServer, client: SpareHashClient): void 
             return fail(`Unknown coin "${coinId}". Valid ids: ${coins.map((c) => c.id).join(", ")}.`);
           }
         }
-        return ok(estimateEarnings({ hardware, hoursPerDay, coin, referral }));
+        return ok(estimateEarnings({ hardware, hoursPerDay, coin }));
       }),
   );
 

@@ -49,6 +49,8 @@ Prefer not to install anything? Use the hosted server at `https://mcp.sparehash.
 claude mcp add --transport http sparehash https://mcp.sparehash.com --header "Authorization: Bearer shk_..."
 ```
 
+Self-hosting the HTTP transport: `npx -y @sparehash/mcp --http` listens on `127.0.0.1:8787` (`--port` and `--host` change it); put a TLS reverse proxy in front of it.
+
 ## Tools
 
 | Tool | Key | What it does |

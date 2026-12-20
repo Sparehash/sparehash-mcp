@@ -9,12 +9,12 @@ const DEFAULT_API_URL = "https://sparehash.com/api/pool";
 
 const USAGE = `sparehash-mcp ${VERSION}
 
-Usage: sparehash-mcp [--http] [--port 3333] [--host 127.0.0.1]
+Usage: sparehash-mcp [--http] [--port 8787] [--host 127.0.0.1]
 
   (default)   stdio transport, for Claude Desktop / Claude Code / Cursor.
               Needs SPAREHASH_API_KEY.
   --http      streamable HTTP transport at POST /. Each request must carry
-              "Authorization: Bearer <your API key>".
+              "Authorization: Bearer <your API key>". Default port 8787.
 
 Environment:
   SPAREHASH_API_KEY   user API key (shk_...). Required for stdio.
@@ -26,7 +26,7 @@ function apiUrl(): string {
 }
 
 function parseArgs(argv: string[]) {
-  const opts = { http: false, port: 3333, host: "127.0.0.1", help: false };
+  const opts = { http: false, port: 8787, host: "127.0.0.1", help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--http") opts.http = true;

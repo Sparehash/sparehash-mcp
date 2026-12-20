@@ -2,6 +2,12 @@
 
 All notable changes to this package. Releases: <https://github.com/Sparehash/sparehash-mcp/releases>.
 
+## 0.1.5 - 2026-12-20
+
+The self-hosted HTTP mode (`--http`) now defaults to port 8787 instead of 3333.
+
+All miners pay a 2.5% fee; referrals do not change the miner fee. The referrer receives 0.25% from the platform fee.
+
 ## 0.1.4 - 2026-12-16
 
 Payouts are Monero only: `request_payout` no longer takes a `method` argument and the cash option is removed.

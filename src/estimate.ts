@@ -14,8 +14,7 @@ export const HARDWARE_CLASSES = {
 export type HardwareClass = keyof typeof HARDWARE_CLASSES;
 export const HARDWARE_IDS = Object.keys(HARDWARE_CLASSES) as [HardwareClass, ...HardwareClass[]];
 
-export const PLATFORM_FEE_PCT = 2.0;
-export const REFERRAL_FEE_PCT = 1.75;
+export const PLATFORM_FEE_PCT = 2.5;
 
 export interface CoinInfo {
   id: string;
@@ -32,10 +31,9 @@ export function estimateEarnings(opts: {
   hardware: HardwareClass;
   hoursPerDay: number;
   coin?: CoinInfo;
-  referral?: boolean;
 }) {
   const hw = HARDWARE_CLASSES[opts.hardware];
-  const feePct = opts.referral ? REFERRAL_FEE_PCT : PLATFORM_FEE_PCT;
+  const feePct = PLATFORM_FEE_PCT;
   const grossPerDay = (hw.grossPer24hUsd * opts.hoursPerDay) / 24;
   const netPerDay = grossPerDay * (1 - feePct / 100);
   const period = (days: number) => {
