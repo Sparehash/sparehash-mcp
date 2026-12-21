@@ -2,6 +2,7 @@
 import { createServer as createHttpServer } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SpareHashClient, validateBaseUrl } from "./client.js";
+import { parseLandingUrl } from "./landing.js";
 import { httpHandler, LOOPBACK, ProxyTrust } from "./http.js";
 import { createServer, VERSION } from "./server.js";
 
@@ -53,7 +54,7 @@ async function runStdio() {
 async function runHttp(host: string, port: number) {
   const loopbackOnly = LOOPBACK.has(host) || host === "::1";
   validateBaseUrl(apiUrl());
-  const srv = createHttpServer(httpHandler(apiUrl(), { loopbackOnly, trustedProxies: ProxyTrust.parse(process.env.MCP_TRUSTED_PROXIES) }));
+  const srv = createHttpServer(httpHandler(apiUrl(), { loopbackOnly, landingUrl: parseLandingUrl(process.env.MCP_LANDING_URL), trustedProxies: ProxyTrust.parse(process.env.MCP_TRUSTED_PROXIES) }));
   // Slow-loris and idle-connection bounds.
   srv.headersTimeout = 15_000;
   srv.requestTimeout = 30_000;

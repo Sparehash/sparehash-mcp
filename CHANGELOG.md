@@ -2,6 +2,10 @@
 
 All notable changes to this package. Releases: <https://github.com/Sparehash/sparehash-mcp/releases>.
 
+## 0.1.7 - 2026-12-21
+
+Self-hosting: `SPAREHASH_INTERNAL_HTTP_HOSTS` (comma-separated, single-label names such as `web`) lists private service names the MCP server may reach over plain `http://`, for deployments where the API is only reachable on a container network. Public host names and IP addresses can never be listed; without the variable the `https://`-only rule is unchanged. `MCP_LANDING_URL` (for example `http://web:3000`) makes the HTTP mode relay browser visits and the landing-page assets to the website itself, with the visitor's Host header kept, for platforms that can map only one service to a domain; unset, behaviour is unchanged.
+
 ## 0.1.6 - 2026-12-20
 
 Republish of 0.1.5, which was published without its build output (deprecated). The self-hosted HTTP mode (`--http`) now defaults to port 8787 instead of 3333.

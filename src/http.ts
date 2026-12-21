@@ -1,3 +1,4 @@
+import { isLandingPath, relayLanding } from "./landing.js";
 import { createHash } from "node:crypto";
 import { BlockList, isIP } from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -137,7 +138,7 @@ export function isBrowserVisit(req: IncomingMessage): boolean {
 export const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 /** Builds the HTTP handler. Stateless: every request gets its own server bound to the caller's key. */
-export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; maxInFlight?: number; perKeyPerMinute?: number; rejectedPerIpPerMinute?: number; trustedProxies?: ProxyTrust }) {
+export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; landingUrl?: URL; maxInFlight?: number; perKeyPerMinute?: number; rejectedPerIpPerMinute?: number; trustedProxies?: ProxyTrust }) {
   const trust = opts.trustedProxies ?? new ProxyTrust();
   const maxInFlight = opts.maxInFlight ?? MAX_IN_FLIGHT;
   const budget = new KeyBudget(opts.perKeyPerMinute ?? PER_KEY_PER_MINUTE);
@@ -146,6 +147,10 @@ export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; maxI
   return async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     // The endpoint and the landing page share one address. The proxy sends browsers to the web app; one that reaches this server anyway is sent there too.
+    // With MCP_LANDING_URL set (a platform that cannot route by header) this server relays the landing page itself.
+    if (opts.landingUrl && (req.method === "GET" || req.method === "HEAD") && ((url.pathname === "/" && isBrowserVisit(req)) || (url.pathname !== "/" && isLandingPath(url.pathname)))) {
+      return relayLanding(opts.landingUrl, req, res);
+    }
     if (url.pathname === "/" && isBrowserVisit(req)) {
       res.writeHead(302, { Location: `${(process.env.MCP_SITE_URL || "https://mcp.sparehash.com").replace(/\/+$/, "")}/` });
       return res.end();

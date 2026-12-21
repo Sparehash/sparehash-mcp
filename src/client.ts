@@ -28,10 +28,21 @@ const MAX_RESPONSE_BYTES = 1 << 20;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
+ * A container platform's private service name (for example `web` in docker compose) is reachable only over its
+ * internal network, so plain http to it does not cross a public network. It is accepted only when the operator
+ * lists it by exact name in SPAREHASH_INTERNAL_HTTP_HOSTS, and only single-label names (no dot): a public host name
+ * or an IP address can never be listed.
+ */
+function isInternalHost(hostname: string, list: string | undefined): boolean {
+  if (!list || hostname.includes(".") || hostname.includes(":") || hostname.length === 0) return false;
+  return list.split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9-]+$/.test(h)).includes(hostname.toLowerCase());
+}
+
+/**
  * The API key travels in every request, so plain http is only accepted for loopback (a local dev server).
  * Anything else must be https, and the URL must not embed credentials.
  */
-export function validateBaseUrl(raw: string): string {
+export function validateBaseUrl(raw: string, internalHosts: string | undefined = process.env.SPAREHASH_INTERNAL_HTTP_HOSTS): string {
   let u: URL;
   try {
     u = new URL(raw);
@@ -39,7 +50,7 @@ export function validateBaseUrl(raw: string): string {
     throw new Error("SPAREHASH_API_URL is not a valid URL.");
   }
   if (u.username || u.password) throw new Error("SPAREHASH_API_URL must not contain credentials.");
-  if (u.protocol !== "https:" && !(u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname))) {
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && (LOOPBACK_HOSTS.has(u.hostname) || isInternalHost(u.hostname, internalHosts)))) {
     throw new Error("SPAREHASH_API_URL must use https:// (plain http is only allowed for localhost), otherwise your API key would cross the network unencrypted.");
   }
   return raw.replace(/\/+$/, "");
