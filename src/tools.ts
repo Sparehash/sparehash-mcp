@@ -273,7 +273,19 @@ export function registerTools(server: McpServer, client: SpareHashClient): void 
         // A key per attempt: if the network drops after the backend accepted the payout, calling again with
         // the returned key replays that payout instead of creating a second one.
         const key = idempotencyKey ?? randomUUID();
-        const res = await client.post<Record<string, unknown>>("/payouts", { amountUsd }, key);
+        let res: Record<string, unknown>;
+        try {
+          res = await client.post<Record<string, unknown>>("/payouts", { amountUsd }, key);
+        } catch (err) {
+          // No answer, or a gateway error: the payout may exist. Hand the key back, or the retry would pay twice.
+          if (err instanceof SpareHashApiError && (err.status === 0 || err.status >= 500)) {
+            return fail(
+              `${err.message} It is not known whether the payout was created. Do not request a new one: check list_payouts, ` +
+                `or call request_payout again with the same amount and idempotencyKey "${key}" (it can never pay twice).`,
+            );
+          }
+          throw err;
+        }
         return ok({ submitted: true, summary: preview, idempotencyKey: key, ...res });
       }),
   );

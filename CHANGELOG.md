@@ -2,6 +2,10 @@
 
 All notable changes to this package. Releases: <https://github.com/Sparehash/sparehash-mcp/releases>.
 
+## 0.1.8 - 2026-12-22
+
+`request_payout` returns the idempotency key when the outcome is unknown, so a retry cannot pay twice. HTTP mode: a malformed request target is answered with 400 instead of ending the process, and a request body that stalls for 10 seconds is dropped.
+
 ## 0.1.7 - 2026-12-21
 
 Self-hosting: `SPAREHASH_INTERNAL_HTTP_HOSTS` (comma-separated, single-label names such as `web`) lists private service names the MCP server may reach over plain `http://`, for deployments where the API is only reachable on a container network. Public host names and IP addresses can never be listed; without the variable the `https://`-only rule is unchanged. `MCP_LANDING_URL` (for example `http://web:3000`) makes the HTTP mode relay browser visits and the landing-page assets to the website itself, with the visitor's Host header kept, for platforms that can map only one service to a domain; unset, behaviour is unchanged.

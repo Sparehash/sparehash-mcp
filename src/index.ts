@@ -62,6 +62,14 @@ async function runHttp(host: string, port: number) {
   await new Promise<void>((resolve) => srv.listen(port, host, resolve));
   const addr = srv.address();
   const shown = typeof addr === "object" && addr ? addr.port : port;
+  // As the first process of a container node ignores SIGTERM unless told: finish what is running, then leave.
+  for (const sig of ["SIGTERM", "SIGINT"] as const) {
+    process.once(sig, () => {
+      srv.close(() => process.exit(0));
+      srv.closeIdleConnections();
+      setTimeout(() => process.exit(0), 10_000).unref();
+    });
+  }
   // stdout is free in HTTP mode; tests read this line to find the port.
   console.log(`sparehash-mcp listening on http://${host}:${shown}/ (API ${apiUrl()})`);
 }

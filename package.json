@@ -1,6 +1,6 @@
 {
   "name": "@sparehash/mcp",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "MCP server for SpareHash: check earnings, manage devices and request payouts from an AI assistant.",
   "type": "module",
   "bin": {

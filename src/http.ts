@@ -17,20 +17,36 @@ function rpcError(res: ServerResponse, status: number, message: string, headers:
   sendJson(res, status, { jsonrpc: "2.0", error: { code: -32000, message }, id: null }, headers);
 }
 
-async function readBody(req: IncomingMessage): Promise<unknown> {
+class BodyTimeout extends Error {}
+
+async function readBody(req: IncomingMessage, timeoutMs: number): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY) throw new Error("body too large");
-    chunks.push(chunk as Buffer);
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new BodyTimeout("the request body took too long")), timeoutMs);
+  });
+  const read = (async () => {
+    for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > MAX_BODY) throw new Error("body too large");
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  })();
+  read.catch(() => undefined); // after a timeout nobody waits for it any more
+  try {
+    return await Promise.race([read, late]);
+  } finally {
+    clearTimeout(timer);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
 /** In-flight request cap and a per-key request budget, so one caller cannot starve the rest. */
 const MAX_IN_FLIGHT = 64;
 const PER_KEY_PER_MINUTE = 120;
+/** A request holds one of the in-flight slots while its body arrives, so a body must arrive promptly. */
+const BODY_READ_MS = 10_000;
 const KEY_RE = /^[A-Za-z0-9_.~+=-]{6,256}$/;
 
 /** Hard cap on tracked budget entries (least recently used are dropped first), so a flood of distinct keys or addresses cannot grow memory. */
@@ -138,18 +154,23 @@ export function isBrowserVisit(req: IncomingMessage): boolean {
 export const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 /** Builds the HTTP handler. Stateless: every request gets its own server bound to the caller's key. */
-export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; landingUrl?: URL; maxInFlight?: number; perKeyPerMinute?: number; rejectedPerIpPerMinute?: number; trustedProxies?: ProxyTrust }) {
+export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; landingUrl?: URL; maxInFlight?: number; perKeyPerMinute?: number; rejectedPerIpPerMinute?: number; bodyReadMs?: number; trustedProxies?: ProxyTrust }) {
   const trust = opts.trustedProxies ?? new ProxyTrust();
   const maxInFlight = opts.maxInFlight ?? MAX_IN_FLIGHT;
   const budget = new KeyBudget(opts.perKeyPerMinute ?? PER_KEY_PER_MINUTE);
   const rejected = new KeyBudget(opts.rejectedPerIpPerMinute ?? REJECTED_PER_IP_PER_MINUTE);
   let inFlight = 0;
-  return async (req: IncomingMessage, res: ServerResponse) => {
-    const url = new URL(req.url ?? "/", "http://localhost");
+  const handle = async (req: IncomingMessage, res: ServerResponse) => {
+    let url: URL;
+    try {
+      url = new URL(req.url ?? "/", "http://localhost");
+    } catch {
+      return sendJson(res, 400, { error: "bad request" }); // for example "GET //"
+    }
     // The endpoint and the landing page share one address. The proxy sends browsers to the web app; one that reaches this server anyway is sent there too.
     // With MCP_LANDING_URL set (a platform that cannot route by header) this server relays the landing page itself.
     if (opts.landingUrl && (req.method === "GET" || req.method === "HEAD") && ((url.pathname === "/" && isBrowserVisit(req)) || (url.pathname !== "/" && isLandingPath(url.pathname)))) {
-      return relayLanding(opts.landingUrl, req, res);
+      return relayLanding(opts.landingUrl, url.pathname + url.search, req, res);
     }
     if (url.pathname === "/" && isBrowserVisit(req)) {
       res.writeHead(302, { Location: `${(process.env.MCP_SITE_URL || "https://mcp.sparehash.com").replace(/\/+$/, "")}/` });
@@ -194,8 +215,12 @@ export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; land
     });
     let body: unknown;
     try {
-      body = await readBody(req);
+      body = await readBody(req, opts.bodyReadMs ?? BODY_READ_MS);
     } catch (err) {
+      if (err instanceof BodyTimeout) {
+        rejected.take(ip); // stalling callers run out of budget instead of holding every slot
+        return rpcError(res, 408, err.message, { Connection: "close" });
+      }
       return rpcError(res, 400, err instanceof Error ? `Bad request: ${err.message}` : "Bad request");
     }
     const server = createServer(new SpareHashClient({ baseUrl, apiKey, clientIp: peer ? peer.replace(/^::ffff:/i, "").replace(/%.*$/, "") : undefined, onRejectedKey: () => void rejected.take(ip) }));
@@ -211,5 +236,14 @@ export function httpHandler(baseUrl: string, opts: { loopbackOnly: boolean; land
       if (!res.headersSent) rpcError(res, 500, "Internal server error");
     }
   };
+  // One request must never end the process for everybody else.
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      await handle(req, res);
+    } catch (err) {
+      console.error(`request failed: ${err instanceof Error ? err.message : String(err)}`);
+      if (!res.headersSent) rpcError(res, 500, "Internal server error");
+      else res.destroy();
+    }
+  };
 }
-

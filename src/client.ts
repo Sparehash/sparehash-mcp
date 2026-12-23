@@ -147,7 +147,13 @@ export class SpareHashClient {
         0,
       );
     }
-    const data = await readCapped(res);
+    let data: Record<string, unknown>;
+    try {
+      data = await readCapped(res);
+    } catch {
+      // The connection broke (or timed out) after the status line: the outcome is unknown, like a network failure.
+      throw new SpareHashApiError("The SpareHash API's answer was cut off. Check your network connection.", 0);
+    }
     if (!res.ok) {
       if (!publicPath && res.status === 401) this.onRejectedKey?.();
       throw new SpareHashApiError(explain(res.status, data), res.status, typeof data.code === "string" ? data.code.replace(/[^a-z0-9_]/g, "").slice(0, 64) : "");

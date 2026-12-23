@@ -31,8 +31,8 @@ export function parseLandingUrl(raw: string | undefined): URL | undefined {
   return u;
 }
 
-/** Relays one GET/HEAD to the website and streams the answer back. */
-export function relayLanding(target: URL, req: IncomingMessage, res: ServerResponse): void {
+/** Relays one GET/HEAD to the website and streams the answer back. `path` is the normalised path and query that was checked. */
+export function relayLanding(target: URL, path: string, req: IncomingMessage, res: ServerResponse): void {
   const headers: Record<string, string | string[]> = {};
   for (const [k, v] of Object.entries(req.headers)) {
     if (v === undefined || HOP.has(k) || k === "content-length") continue;
@@ -40,11 +40,12 @@ export function relayLanding(target: URL, req: IncomingMessage, res: ServerRespo
   }
   const request = target.protocol === "https:" ? httpsRequest : httpRequest;
   const up = request(
-    { protocol: target.protocol, hostname: target.hostname, port: target.port || undefined, method: req.method, path: req.url, headers, timeout: 15_000 },
+    { protocol: target.protocol, hostname: target.hostname, port: target.port || undefined, method: req.method, path, headers, timeout: 15_000 },
     (r) => {
       const out: Record<string, string | string[]> = {};
       for (const [k, v] of Object.entries(r.headers)) if (v !== undefined && !HOP.has(k)) out[k] = v;
       res.writeHead(r.statusCode ?? 502, out);
+      r.on("error", () => res.destroy()); // the website broke off mid-answer: do not leave the visitor waiting
       r.pipe(res);
     },
   );
